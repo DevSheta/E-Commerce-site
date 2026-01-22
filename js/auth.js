@@ -208,12 +208,10 @@ class AuthSystem {
         if (userName) userName.textContent = `Welcome, ${this.currentUser.name}`;
         if (userEmail) userEmail.textContent = this.currentUser.email;
 
-        // Update profile modal
-        const profileName = document.querySelector('#profileModal input[type="text"]');
-        const profileEmail = document.querySelector('#profileModal input[type="email"]');
-        
-        if (profileName) profileName.value = this.currentUser.name;
-        if (profileEmail) profileEmail.value = this.currentUser.email;
+        // Update profile modal fields if modal is open or when it opens
+        if (typeof loadProfileData === 'function') {
+            // Profile data will be loaded when modal opens
+        }
 
         // Show logout button
         const logoutBtn = document.querySelector('.dropdown-item.logout');

@@ -29,15 +29,24 @@ class ShoppingCart {
             return false;
         }
 
+        // Calculate price with discount if available
+        let finalPrice = product.price;
+        if (window.discountTimer) {
+            finalPrice = window.discountTimer.calculateDiscountedPrice(product);
+        }
+
         const existingItem = this.items.find(item => item.id === productId);
 
         if (existingItem) {
             existingItem.quantity += quantity;
+            // Update price in case discount changed
+            existingItem.price = finalPrice;
         } else {
             this.items.push({
                 id: product.id,
                 name: product.name,
-                price: product.price,
+                price: finalPrice,
+                originalPrice: product.price, // Store original for display
                 category: product.category,
                 icon: product.icon,
                 image: product.image,
@@ -160,10 +169,14 @@ class ShoppingCart {
         if (!cartItemsContainer) return;
 
         if (this.items.length === 0) {
+            const translations = window.settingsManager ? window.settingsManager.getTranslations() : {};
+            const lang = window.settingsManager ? window.settingsManager.settings.language : 'en';
+            const texts = translations[lang] || translations['en'] || {};
+            
             cartItemsContainer.innerHTML = `
                 <div class="cart-empty">
                     <i class="fas fa-shopping-cart"></i>
-                    <p>Your cart is empty</p>
+                    <p>${texts['yourCartIsEmpty'] || 'Your cart is empty'}</p>
                 </div>
             `;
             return;
@@ -183,7 +196,10 @@ class ShoppingCart {
                 </div>
                 <div class="cart-item-details">
                     <div class="cart-item-name">${item.name}</div>
-                    <div class="cart-item-price">${Utils.formatPrice(item.price)}</div>
+                    <div class="cart-item-price">
+                        ${Utils.formatPrice(item.price)}
+                        ${item.originalPrice && item.originalPrice > item.price ? `<span style="text-decoration: line-through; color: var(--text-light); font-size: 0.9rem; margin-left: 0.5rem;">${Utils.formatPrice(item.originalPrice)}</span>` : ''}
+                    </div>
                     <div class="cart-item-quantity">
                         <button class="qty-btn" onclick="cart.decreaseQuantity(${item.id})">
                             <i class="fas fa-minus"></i>

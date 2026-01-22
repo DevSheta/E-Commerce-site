@@ -535,7 +535,11 @@ const categories = [
 // ===== UTILITY FUNCTIONS =====
 const Utils = {
     formatPrice(price) {
-        return `₹${price.toFixed(2)}`;
+        // Get currency symbol from settings or default to ₹
+        const currencySymbol = window.currentCurrencySymbol || 
+                              (window.settingsManager && window.settingsManager.settings.currencySymbol) || 
+                              '₹';
+        return `${currencySymbol}${price.toFixed(2)}`;
     },
 
     generateStars(rating) {

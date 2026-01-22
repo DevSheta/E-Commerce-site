@@ -17,6 +17,7 @@ class CheckoutManager {
         } else {
             this.renderCheckout();
             this.setupEventListeners();
+            this.initPaymentGateway();
         }
     }
 
@@ -226,7 +227,7 @@ class CheckoutManager {
             <div class="checkout-section empty-cart" style="grid-column: 1 / -1;">
                 <i class="fas fa-shopping-cart"></i>
                 <p>Your cart is empty</p>
-                <a href="index.html" class="btn btn-primary">Continue Shopping</a>
+                <a href="index (Main).html" class="btn btn-primary">Continue Shopping</a>
             </div>
         `;
     }
@@ -668,8 +669,19 @@ class CheckoutManager {
         this.paymentCheckCount++;
         console.log(`Checking for payment... (attempt ${this.paymentCheckCount})`);
         
+        // Update status message
+        const statusDiv = document.getElementById('upiAutoVerificationStatus');
+        if (statusDiv && !this.upiVerified) {
+            const dots = '.'.repeat((this.paymentCheckCount % 4) + 1);
+            const statusText = statusDiv.querySelector('span');
+            if (statusText) {
+                statusText.textContent = `Checking for payment${dots}`;
+            }
+        }
+        
         // Auto-verify payment after 4 checks (12 seconds) to simulate payment gateway detection
         // In production, this would be replaced with actual API call to payment gateway
+        // Example: fetch('/api/check-payment', { orderId: this.orderId })
         if (this.paymentCheckCount >= 4) {
             this.autoVerifyDetectedPayment();
         }
@@ -802,17 +814,21 @@ class CheckoutManager {
         // Simulate payment processing and verification
         setTimeout(() => {
             const transactionId = this.generateRandomTransactionId();
+            const amount = this.calculateTotal();
             this.upiVerified = true;
             this.upiTransactionId = transactionId;
             
             // Stop polling since payment is verified
             this.stopPaymentPolling();
             
+            // Show success popup
+            this.showPaymentSuccessPopup(transactionId, amount);
+            
             // Show success state
             if (statusDiv) {
                 statusDiv.innerHTML = `
                     <div style="margin-bottom: 1rem;">
-                        <i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981;"></i>
+                        <i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981; animation: scaleIn 0.5s ease;"></i>
                     </div>
                     <h4 style="color: #065f46; margin-bottom: 0.5rem; font-size: 1.1rem; font-weight: 700;">✅ Payment Verified Successfully!</h4>
                     <p style="color: #047857; font-size: 0.875rem; margin-bottom: 0.75rem;">
@@ -823,20 +839,39 @@ class CheckoutManager {
                         <p style="color: #047857; font-size: 0.95rem; font-family: monospace; font-weight: 700;">${transactionId}</p>
                     </div>
                     <p style="color: #059669; font-size: 0.875rem;">
-                        <i class="fas fa-shield-alt"></i> Amount: ₹${this.calculateTotal().toFixed(2)}
+                        <i class="fas fa-shield-alt"></i> Amount: ₹${amount.toFixed(2)}
                     </p>
                 `;
                 statusDiv.style.background = '#d1fae5';
                 statusDiv.style.border = '2px solid #10b981';
             }
             
+            // Update payment banner
+            const paymentBanner = document.getElementById('paymentStatusBanner');
+            const paymentIndicator = document.getElementById('paymentIndicator');
+            if (paymentBanner && paymentIndicator) {
+                paymentBanner.style.background = '#d1fae5';
+                paymentBanner.style.border = '2px solid #10b981';
+                paymentIndicator.innerHTML = '<i class="fas fa-check-circle"></i> Verified';
+                paymentIndicator.style.background = '#10b981';
+                paymentIndicator.style.color = 'white';
+                paymentBanner.querySelector('i').className = 'fas fa-check-circle';
+                paymentBanner.querySelector('i').style.color = '#10b981';
+                paymentBanner.querySelector('h3').textContent = 'Payment Verified';
+                paymentBanner.querySelector('h3').style.color = '#065f46';
+                paymentBanner.querySelector('p').textContent = 'Your payment has been successfully verified';
+                paymentBanner.querySelector('p').style.color = '#047857';
+            }
+            
+            // Enable place order button
+            const placeOrderBtn = document.getElementById('placeOrderBtn');
+            if (placeOrderBtn) {
+                placeOrderBtn.disabled = false;
+                placeOrderBtn.innerHTML = '<i class="fas fa-shopping-bag"></i> Place Order';
+            }
+            
             // Hide simulate button
             simulateBtn.style.display = 'none';
-            
-            // Show confirmation
-            setTimeout(() => {
-                alert('✅ Payment Verified!\n\nTransaction ID: ' + transactionId + '\n\nYou can now place your order.');
-            }, 500);
         }, 2500);
     }
 
@@ -886,6 +921,116 @@ class CheckoutManager {
         }
 
         return true;
+    }
+
+    generateReceipt(orderData, orderId) {
+        // Create a receipt HTML
+        let receipt = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Order Receipt - #${orderId}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px; }
+                    .header { text-align: center; margin-bottom: 20px; }
+                    .store-name { font-size: 24px; font-weight: bold; color: #333; }
+                    .receipt { border: 1px solid #ddd; padding: 20px; border-radius: 5px; }
+                    .order-info { margin-bottom: 20px; }
+                    .order-items { width: 100%; border-collapse: collapse; margin: 15px 0; }
+                    .order-items th { text-align: left; border-bottom: 2px solid #ddd; padding: 8px; }
+                    .order-items td { padding: 8px; border-bottom: 1px solid #eee; }
+                    .total { font-weight: bold; text-align: right; margin-top: 10px; }
+                    .thank-you { text-align: center; margin-top: 20px; font-style: italic; color: #666; }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <div class="store-name">Fashion Store</div>
+                    <div>123 Fashion Street, Style City</div>
+                    <div>Phone: (123) 456-7890</div>
+                </div>
+                
+                <div class="receipt">
+                    <h2>Order Receipt #${orderId}</h2>
+                    <div class="order-info">
+                        <div><strong>Order Date:</strong> ${new Date().toLocaleString()}</div>
+                        <div><strong>Customer:</strong> ${orderData.billing.firstName} ${orderData.billing.lastName}</div>
+                        <div><strong>Email:</strong> ${orderData.billing.email}</div>
+                        <div><strong>Phone:</strong> ${orderData.billing.phone}</div>
+                    </div>
+                    
+                    <h3>Order Items</h3>
+                    <table class="order-items">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+        // Add order items
+        orderData.items.forEach(item => {
+            receipt += `
+                            <tr>
+                                <td>${item.name}</td>
+                                <td>${item.quantity}</td>
+                                <td>₹${item.price.toFixed(2)}</td>
+                                <td>₹${(item.price * item.quantity).toFixed(2)}</td>
+                            </tr>`;
+        });
+
+        // Add order summary
+        receipt += `
+                        </tbody>
+                    </table>
+                    
+                    <div class="total">
+                        <div>Subtotal: ₹${orderData.subtotal.toFixed(2)}</div>`;
+        
+        if (orderData.discount > 0) {
+            receipt += `
+                        <div>Discount: -₹${orderData.discount.toFixed(2)}</div>`;
+        }
+        
+        receipt += `
+                        <div>Total: ₹${orderData.total.toFixed(2)}</div>
+                        <div>Payment Method: ${orderData.payment.method.toUpperCase()}</div>`;
+                        
+        if (orderData.payment.transactionId) {
+            receipt += `
+                        <div>Transaction ID: ${orderData.payment.transactionId}</div>`;
+        }
+        
+        receipt += `
+                    </div>
+                    
+                    <div class="thank-you">
+                        <p>Thank you for shopping with us!</p>
+                        <p>For any queries, please contact support@fashionstore.com</p>
+                    </div>
+                </div>
+            </body>
+            </html>`;
+
+        // Create a Blob with the receipt content
+        const blob = new Blob([receipt], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        
+        // Create a temporary anchor element to trigger download
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `receipt-${orderId}.html`;
+        document.body.appendChild(a);
+        a.click();
+        
+        // Clean up
+        setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }, 0);
     }
 
     handlePlaceOrder() {
@@ -954,6 +1099,12 @@ class CheckoutManager {
         const originalText = placeOrderBtn.innerHTML;
         placeOrderBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
 
+        // Generate order ID
+        const orderId = 'ORD-' + Date.now();
+        
+        // Save order to localStorage for order history
+        this.saveOrder(orderData, orderId);
+        
         // Simulate order processing
         setTimeout(() => {
             // Clear cart only if payment was verified
@@ -981,12 +1132,29 @@ class CheckoutManager {
                 successMessage += '\n\nPayment Method: Card\nPayment processed successfully!';
             }
             
-            
             alert(successMessage);
             
-            // Redirect to home page
-            window.location.href = 'index.html';
+            // Generate and download receipt
+            this.generateReceipt(orderData, orderId);
+            
+            // Redirect to home page after a short delay
+            setTimeout(() => {
+                window.location.href = 'index (Main).html';
+            }, 1000);
         }, 2000);
+    }
+
+    // Save order to localStorage for order history
+    saveOrder(orderData, orderId) {
+        const orders = DataManager.getFromLocalStorage('orders') || [];
+        const order = {
+            id: orderId,
+            ...orderData,
+            status: this.selectedPaymentMethod === 'cod' ? 'pending' : 'confirmed',
+            createdAt: new Date().toISOString()
+        };
+        orders.unshift(order); // Add to beginning
+        DataManager.saveToLocalStorage('orders', orders);
     }
 }
 

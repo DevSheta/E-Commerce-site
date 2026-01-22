@@ -6,6 +6,11 @@
     <title>Checkout - Fashion Store</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Payment Gateway SDKs (Uncomment when ready to integrate) -->
+    <!-- Razorpay SDK -->
+    <!-- <script src="https://checkout.razorpay.com/v1/checkout.js"></script> -->
+    <!-- Stripe SDK -->
+    <!-- <script src="https://js.stripe.com/v3/"></script> -->
     <style>
         .checkout-container {
             max-width: 1200px;
@@ -481,6 +486,46 @@
             margin-top: 0.25rem;
         }
 
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+
         @media (max-width: 768px) {
             .checkout-grid {
                 grid-template-columns: 1fr;
@@ -507,21 +552,21 @@
             <div class="nav-wrapper">
                 <div class="logo">
                     <i class="fas fa-shopping-bag"></i>
-                    <a href="index.html" style="text-decoration: none; color: inherit;">
+                    <a href="index (Main).html" style="text-decoration: none; color: inherit;">
                         <span>Fashion<span class="highlight">Store</span></span>
                     </a>
                 </div>
                 
                 <nav class="nav-menu">
                     <ul>
-                        <li><a href="index.html">Home</a></li>
-                        <li><a href="index.html#products">Products</a></li>
-                        <li><a href="index.html#deals">Deals</a></li>
+                        <li><a href="index (Main).html">Home</a></li>
+                        <li><a href="index (Main).html#products">Products</a></li>
+                        <li><a href="index (Main).html#deals">Deals</a></li>
                     </ul>
                 </nav>
 
                 <div class="nav-actions">
-                    <a href="index.html" class="btn btn-secondary">
+                    <a href="index (Main).html" class="btn btn-secondary">
                         <i class="fas fa-arrow-left"></i> Back to Shop
                     </a>
                 </div>

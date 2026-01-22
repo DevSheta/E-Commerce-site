@@ -35,25 +35,50 @@ class EcommerceApp {
         if (!productsGrid) return;
 
         if (products.length === 0) {
+            const translations = window.settingsManager ? window.settingsManager.getTranslations() : {};
+            const lang = window.settingsManager ? window.settingsManager.settings.language : 'en';
+            const texts = translations[lang] || translations['en'] || {};
+            
             productsGrid.innerHTML = `
                 <div style="grid-column: 1/-1; text-align: center; padding: 3rem;">
                     <i class="fas fa-search" style="font-size: 4rem; color: #9ca3af; margin-bottom: 1rem;"></i>
-                    <h3 style="color: #6b7280;">No products found</h3>
-                    <p style="color: #9ca3af;">Try adjusting your search or filter</p>
+                    <h3 style="color: #6b7280;">${texts['noProductsFound'] || 'No products found'}</h3>
+                    <p style="color: #9ca3af;">${texts['tryAdjusting'] || 'Try adjusting your search or filter'}</p>
                 </div>
             `;
             return;
         }
 
         productsGrid.innerHTML = products.map(product => this.createProductCard(product)).join('');
+        
+        // Apply translations to newly rendered products
+        if (window.settingsManager) {
+            setTimeout(() => {
+                window.settingsManager.applyLanguage();
+            }, 100);
+        }
     }
 
     // Create product card HTML
     createProductCard(product) {
-        const badgeHTML = product.badge ? `<span class="product-badge ${product.badge}">${product.badge}</span>` : '';
-        const originalPriceHTML = product.originalPrice 
-            ? `<span class="original-price">${Utils.formatPrice(product.originalPrice)}</span>` 
-            : '';
+        // Check for active discount
+        let finalPrice = product.price;
+        let discountBadge = '';
+        let originalPriceHTML = '';
+        
+        if (window.discountTimer) {
+            const discount = window.discountTimer.getProductDiscount(product.id);
+            if (discount) {
+                finalPrice = window.discountTimer.calculateDiscountedPrice(product);
+                discountBadge = `<span class="product-badge discount" style="background: var(--danger-color);">${discount.discountPercent}% OFF</span>`;
+                originalPriceHTML = `<span class="original-price">${Utils.formatPrice(product.price)}</span>`;
+            }
+        }
+        
+        const badgeHTML = (product.badge && !discountBadge) ? `<span class="product-badge ${product.badge}">${product.badge}</span>` : discountBadge;
+        if (!originalPriceHTML && product.originalPrice) {
+            originalPriceHTML = `<span class="original-price">${Utils.formatPrice(product.originalPrice)}</span>`;
+        }
         
         // Use image if available, otherwise fallback to icon
         const imageHTML = product.image 
@@ -77,13 +102,19 @@ class EcommerceApp {
                     </div>
                     <div class="product-footer">
                         <div>
-                            <span class="product-price">${Utils.formatPrice(product.price)}</span>
+                            <span class="product-price">${Utils.formatPrice(finalPrice)}</span>
                             ${originalPriceHTML}
                         </div>
-                        <button class="add-to-cart-btn" onclick="app.addToCart(${product.id})">
+                        <div style="display: flex; gap: 0.5rem;">
+                        <button class="add-to-cart-btn" onclick="app.addToCart(${product.id})" style="flex: 1;" data-translate="add">
                             <i class="fas fa-cart-plus"></i>
                             Add
                         </button>
+                            <button class="wishlist-btn" onclick="wishlist.toggleItem(${product.id})" 
+                                    style="padding: 0.75rem; background: ${window.wishlist && window.wishlist.isInWishlist(product.id) ? 'var(--secondary-color)' : 'transparent'}; color: ${window.wishlist && window.wishlist.isInWishlist(product.id) ? 'white' : 'var(--text-secondary)'}; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer;">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -111,19 +142,33 @@ class EcommerceApp {
 
         if (!modal || !modalBody) return;
 
-        const originalPriceHTML = product.originalPrice 
-            ? `<span class="original-price">${Utils.formatPrice(product.originalPrice)}</span>` 
-            : '';
+        // Check for active discount
+        let finalPrice = product.price;
+        let discountBadge = '';
+        let originalPriceHTML = '';
+        
+        if (window.discountTimer) {
+            const discount = window.discountTimer.getProductDiscount(product.id);
+            if (discount) {
+                finalPrice = window.discountTimer.calculateDiscountedPrice(product);
+                discountBadge = `<span class="product-badge discount" style="background: var(--danger-color); margin-bottom: 1rem; display: inline-block;">${discount.discountPercent}% OFF - Limited Time!</span>`;
+                originalPriceHTML = `<span class="original-price">${Utils.formatPrice(product.price)}</span>`;
+            }
+        }
+        
+        if (!originalPriceHTML && product.originalPrice) {
+            originalPriceHTML = `<span class="original-price">${Utils.formatPrice(product.originalPrice)}</span>`;
+        }
 
         const sizesHTML = product.sizes 
             ? `<div style="margin-bottom: 1rem;">
-                <strong>Available Sizes:</strong> ${product.sizes.join(', ')}
+                <strong data-translate="availableSizes">Available Sizes:</strong> ${product.sizes.join(', ')}
                </div>`
             : '';
 
         const colorsHTML = product.colors 
             ? `<div style="margin-bottom: 1rem;">
-                <strong>Available Colors:</strong> ${product.colors.join(', ')}
+                <strong data-translate="availableColors">Available Colors:</strong> ${product.colors.join(', ')}
                </div>`
             : '';
         
@@ -133,6 +178,8 @@ class EcommerceApp {
                <i class="fas ${product.icon}" style="display:none;"></i>`
             : `<i class="fas ${product.icon}"></i>`;
 
+        const isInWishlist = window.wishlist && window.wishlist.isInWishlist(product.id);
+
         modalBody.innerHTML = `
             <div class="modal-product">
                 <div class="modal-product-image">
@@ -141,25 +188,34 @@ class EcommerceApp {
                 <div class="modal-product-details">
                     <div class="product-category">${this.getCategoryName(product.category)}</div>
                     <h2>${product.name}</h2>
+                    ${discountBadge}
                     <div class="product-rating" style="margin-bottom: 1rem;">
                         <div class="stars">${Utils.generateStars(product.rating)}</div>
-                        <span class="rating-count">(${product.reviews} reviews)</span>
+                        <span class="rating-count">(${product.reviews} <span data-translate="reviews">reviews</span>)</span>
                     </div>
                     <div style="margin-bottom: 1.5rem;">
-                        <span class="product-price">${Utils.formatPrice(product.price)}</span>
+                        <span class="product-price">${Utils.formatPrice(finalPrice)}</span>
                         ${originalPriceHTML}
                     </div>
                     <p class="product-description">${product.description}</p>
                     ${sizesHTML}
                     ${colorsHTML}
                     <div style="margin-bottom: 1rem;">
-                        <strong>Stock:</strong> ${product.inStock ? '✓ In Stock' : '✗ Out of Stock'}
+                        <strong data-translate="stock">Stock:</strong> ${product.inStock ? '✓ <span data-translate="inStock">In Stock</span>' : '✗ <span data-translate="outOfStock">Out of Stock</span>'}
                     </div>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem;">
                     <button class="btn btn-primary" onclick="app.addToCart(${product.id}); app.closeModal();" 
-                            ${!product.inStock ? 'disabled' : ''}>
+                            ${!product.inStock ? 'disabled' : ''} style="flex: 1;" data-translate="addToCart">
                         <i class="fas fa-cart-plus"></i>
                         Add to Cart
                     </button>
+                    <button class="btn ${isInWishlist ? 'btn-secondary' : 'btn-primary'}" 
+                            onclick="wishlist.toggleItem(${product.id}); app.showProductModal(${product.id});" 
+                            style="padding: 0.75rem 1.5rem;" data-translate="${isInWishlist ? 'removeFromWishlist' : 'addToWishlist'}">
+                        <i class="fas fa-heart"></i>
+                        ${isInWishlist ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                    </button>
+                    </div>
                 </div>
             </div>
         `;
