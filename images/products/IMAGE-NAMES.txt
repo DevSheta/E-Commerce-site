@@ -1,0 +1,52 @@
+REQUIRED IMAGE FILE NAMES
+=========================
+
+Copy this list and rename your downloaded images accordingly.
+All images should be placed in this folder: images/products/
+
+MEN'S CLOTHING (5 images):
+---------------------------
+men-denim-jacket.jpg
+men-tshirt.jpg
+men-chinos.jpg
+men-leather-jacket.jpg
+men-hoodie.jpg
+
+WOMEN'S CLOTHING (6 images):
+-----------------------------
+women-floral-dress.jpg
+women-blazer.jpg
+women-jeans.jpg
+women-silk-blouse.jpg
+women-maxi-skirt.jpg
+women-cardigan.jpg
+
+WATCHES (6 images):
+-------------------
+watch-chronograph.jpg
+watch-smart-fitness.jpg
+watch-luxury-automatic.jpg
+watch-minimalist-digital.jpg
+watch-sport-dive.jpg
+watch-rose-gold.jpg
+
+ACCESSORIES (7 images):
+-----------------------
+accessory-leather-wallet.jpg
+accessory-sunglasses.jpg
+accessory-canvas-backpack.jpg
+accessory-leather-belt.jpg
+accessory-silk-scarf.jpg
+accessory-crossbody-bag.jpg
+accessory-baseball-cap.jpg
+
+TOTAL: 24 images needed
+
+QUICK LINKS:
+============
+Unsplash: https://unsplash.com
+Pexels: https://www.pexels.com
+Pixabay: https://pixabay.com
+
+RECOMMENDED SIZE: 800x800 to 1200x1200 pixels
+RECOMMENDED FORMAT: JPG

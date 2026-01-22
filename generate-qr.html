@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI QR Code Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+            margin-bottom: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+        }
+
+        .qr-container {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: #f7fafc;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+        }
+
+        .qr-container.active {
+            display: block;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            display: inline-block;
+            margin: 1rem 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .qr-code img {
+            max-width: 300px;
+            width: 100%;
+            height: auto;
+        }
+
+        .info-box {
+            background: #eef2ff;
+            border-left: 4px solid #667eea;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            text-align: left;
+        }
+
+        .info-box p {
+            color: #4a5568;
+            margin: 0.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .url-display {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #4a5568;
+            border: 2px solid #e2e8f0;
+        }
+
+        .success-msg {
+            background: #c6f6d5;
+            color: #22543d;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .success-msg.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 UPI QR Code Generator</h1>
+        <p class="subtitle">Generate QR codes for your UPI payments</p>
+
+        <div class="input-group">
+            <label for="upiId">UPI ID *</label>
+            <input type="text" id="upiId" value="9313986192@fam" placeholder="Enter UPI ID">
+        </div>
+
+        <div class="input-group">
+            <label for="payeeName">Payee Name *</label>
+            <input type="text" id="payeeName" value="sheta dev" placeholder="Enter name">
+        </div>
+
+        <div class="input-group">
+            <label for="amount">Amount (₹) - Optional</label>
+            <input type="number" id="amount" placeholder="Enter amount (leave blank for any amount)" step="0.01" min="0">
+        </div>
+
+        <div class="input-group">
+            <label for="note">Transaction Note - Optional</label>
+            <input type="text" id="note" value="Fashion Store Purchase" placeholder="Enter note">
+        </div>
+
+        <button class="btn" onclick="generateQR()">
+            🎨 Generate QR Code
+        </button>
+
+        <button class="btn btn-secondary" onclick="downloadQR()" style="display: none;" id="downloadBtn">
+            📥 Download QR Code
+        </button>
+
+        <div id="successMsg" class="success-msg">
+            ✅ QR Code generated successfully!
+        </div>
+
+        <div class="qr-container" id="qrContainer">
+            <h3 style="color: #667eea; margin-bottom: 1rem;">Your UPI QR Code</h3>
+            <div class="qr-code">
+                <img id="qrImage" src="" alt="UPI QR Code">
+            </div>
+            <div class="url-display" id="upiUrl"></div>
+            <div class="info-box">
+                <p><strong>📱 How to use:</strong></p>
+                <p>1. Right-click the QR code and save as <code>upi-qr-code.jpg</code></p>
+                <p>2. Place it in: <code>images/upi-qr-code.jpg</code></p>
+                <p>3. Or click "Download QR Code" button above</p>
+                <p>4. Customers can scan this QR to pay directly!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentQrUrl = '';
+
+        function generateQR() {
+            const upiId = document.getElementById('upiId').value.trim();
+            const payeeName = document.getElementById('payeeName').value.trim();
+            const amount = document.getElementById('amount').value.trim();
+            const note = document.getElementById('note').value.trim();
+
+            if (!upiId) {
+                alert('Please enter UPI ID');
+                return;
+            }
+
+            if (!payeeName) {
+                alert('Please enter payee name');
+                return;
+            }
+
+            // Build UPI URL
+            let upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}`;
+            
+            if (amount) {
+                upiUrl += `&am=${amount}`;
+            }
+            
+            upiUrl += `&cu=INR`;
+            
+            if (note) {
+                upiUrl += `&tn=${encodeURIComponent(note)}`;
+            }
+
+            console.log('UPI URL:', upiUrl);
+
+            // Generate QR code using QR Server API
+            const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(upiUrl)}`;
+            
+            currentQrUrl = qrCodeUrl;
+
+            // Display QR code
+            const qrImage = document.getElementById('qrImage');
+            qrImage.src = qrCodeUrl;
+            
+            // Display UPI URL
+            document.getElementById('upiUrl').textContent = upiUrl;
+
+            // Show container
+            document.getElementById('qrContainer').classList.add('active');
+            document.getElementById('downloadBtn').style.display = 'block';
+            
+            // Show success message
+            const successMsg = document.getElementById('successMsg');
+            successMsg.classList.add('show');
+            setTimeout(() => {
+                successMsg.classList.remove('show');
+            }, 3000);
+
+            // Handle image load
+            qrImage.onload = function() {
+                console.log('QR code generated successfully!');
+            };
+
+            qrImage.onerror = function() {
+                alert('Failed to generate QR code. Please check your internet connection.');
+            };
+        }
+
+        function downloadQR() {
+            if (!currentQrUrl) {
+                alert('Please generate QR code first');
+                return;
+            }
+
+            // Create temporary link to download
+            const link = document.createElement('a');
+            link.href = currentQrUrl;
+            link.download = 'upi-qr-code.jpg';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            alert('QR code download started!\n\nSave it as: upi-qr-code.jpg\nPlace in: images/ folder');
+        }
+
+        // Generate default QR on page load
+        window.onload = function() {
+            // Auto-generate with default values
+            generateQR();
+        };
+    </script>
+</body>
+</html>

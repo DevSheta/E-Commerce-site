@@ -1,0 +1,25 @@
+SAVE YOUR UPI QR CODE IMAGE HERE
+====================================
+
+Instructions:
+1. Save your QR code image as: upi-qr-code.jpg
+2. Place it in this folder: c:\xampp\htdocs\new one\ecommerce\images\
+3. The image should be named exactly: upi-qr-code.jpg
+
+Your UPI Details:
+- UPI ID: 9313986192@fam
+- Name: sheta dev
+
+The checkout page is already configured to display this QR code.
+
+After saving the image, the QR code will appear on:
+- Checkout page > Payment Method > UPI option
+
+Current path expected: images/upi-qr-code.jpg
+
+Make sure:
+✓ Image name is exactly: upi-qr-code.jpg (lowercase)
+✓ Image is placed in the 'images' folder
+✓ Image format is JPG/JPEG
+
+Then refresh the checkout page to see your QR code!
